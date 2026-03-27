@@ -1,5 +1,5 @@
 import os
-from flask import Flask, render_template, request, jsonify
+from flask import Flask, render_template, request, jsonify, send_from_directory
 from werkzeug.utils import secure_filename
 from werkzeug.exceptions import RequestEntityTooLarge
 
@@ -25,6 +25,27 @@ def index():
 @app.route('/api/health')
 def health():
     return jsonify(status='ok')
+
+
+@app.route('/api/uploads')
+def list_uploads():
+    files = []
+    for name in sorted(os.listdir(app.config['UPLOAD_FOLDER']), reverse=True):
+        path = os.path.join(app.config['UPLOAD_FOLDER'], name)
+        if os.path.isfile(path):
+            stat = os.stat(path)
+            files.append({
+                'name': name,
+                'size': stat.st_size,
+                'url': f'/uploads/{name}',
+                'modified': int(stat.st_mtime),
+            })
+    return jsonify(files=files)
+
+
+@app.route('/uploads/<path:filename>')
+def serve_upload(filename):
+    return send_from_directory(app.config['UPLOAD_FOLDER'], filename)
 
 
 @app.route('/upload', methods=['POST'])

@@ -18,17 +18,54 @@
         <div class="actions">
           <button type="submit" id="upload-btn">Upload</button>
           <button type="button" id="check">Check API</button>
+          <button type="button" id="refresh-files">Refresh Files</button>
         </div>
       </form>
     </section>
 
     <pre id="out">Ready.</pre>
+
+    <section class="card">
+      <h2>Recent Uploads</h2>
+      <ul id="file-list" class="file-list">
+        <li>Loading…</li>
+      </ul>
+    </section>
   </main>
 
   <script>
     const out = document.getElementById('out');
     const uploadForm = document.getElementById('upload-form');
     const uploadBtn = document.getElementById('upload-btn');
+    const fileList = document.getElementById('file-list');
+
+    function formatBytes(bytes) {
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    }
+
+    async function loadFiles() {
+      try {
+        const res = await fetch('/api/uploads');
+        const data = await res.json();
+        fileList.innerHTML = '';
+
+        if (!data.files || data.files.length === 0) {
+          fileList.innerHTML = '<li>No files uploaded yet.</li>';
+          return;
+        }
+
+        for (const file of data.files) {
+          const li = document.createElement('li');
+          const when = new Date(file.modified * 1000).toLocaleString();
+          li.innerHTML = `<a href="${file.url}" target="_blank" rel="noopener">${file.name}</a> <span class="meta">(${formatBytes(file.size)} · ${when})</span>`;
+          fileList.appendChild(li);
+        }
+      } catch (err) {
+        fileList.innerHTML = `<li>Could not load files: ${err.message}</li>`;
+      }
+    }
 
     document.getElementById('check').addEventListener('click', async () => {
       try {
@@ -39,6 +76,8 @@
         out.textContent = `Health check failed: ${err.message}`;
       }
     });
+
+    document.getElementById('refresh-files').addEventListener('click', loadFiles);
 
     uploadForm.addEventListener('submit', async (event) => {
       event.preventDefault();
@@ -57,6 +96,7 @@
 
         if (res.ok) {
           uploadForm.reset();
+          await loadFiles();
         }
       } catch (err) {
         out.textContent = `Upload failed: ${err.message}`;
@@ -64,6 +104,8 @@
         uploadBtn.disabled = false;
       }
     });
+
+    loadFiles();
   </script>
 </body>
 </html>
