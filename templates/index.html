@@ -45,6 +45,26 @@
       return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
     }
 
+    async function deleteFile(name) {
+      const confirmed = window.confirm(`Delete ${name}?`);
+      if (!confirmed) return;
+
+      out.textContent = `Deleting ${name}...`;
+
+      try {
+        const res = await fetch(`/api/uploads/${encodeURIComponent(name)}`, {
+          method: 'DELETE',
+        });
+        const data = await res.json();
+        out.textContent = JSON.stringify(data, null, 2);
+        if (res.ok) {
+          await loadFiles();
+        }
+      } catch (err) {
+        out.textContent = `Delete failed: ${err.message}`;
+      }
+    }
+
     async function loadFiles() {
       try {
         const res = await fetch('/api/uploads');
@@ -58,8 +78,35 @@
 
         for (const file of data.files) {
           const li = document.createElement('li');
+          const info = document.createElement('div');
+          info.className = 'file-row';
+
+          const link = document.createElement('a');
+          link.href = file.url;
+          link.target = '_blank';
+          link.rel = 'noopener';
+          link.textContent = file.name;
+
+          const meta = document.createElement('span');
           const when = new Date(file.modified * 1000).toLocaleString();
-          li.innerHTML = `<a href="${file.url}" target="_blank" rel="noopener">${file.name}</a> <span class="meta">(${formatBytes(file.size)} · ${when})</span>`;
+          meta.className = 'meta';
+          meta.textContent = `(${formatBytes(file.size)} · ${when})`;
+
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'danger-btn';
+          del.textContent = 'Delete';
+          del.addEventListener('click', () => deleteFile(file.name));
+
+          const left = document.createElement('div');
+          left.className = 'file-meta';
+          left.appendChild(link);
+          left.appendChild(document.createTextNode(' '));
+          left.appendChild(meta);
+
+          info.appendChild(left);
+          info.appendChild(del);
+          li.appendChild(info);
           fileList.appendChild(li);
         }
       } catch (err) {

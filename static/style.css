@@ -75,6 +75,17 @@ pre {
   border-bottom: 0;
 }
 
+.file-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.file-meta {
+  min-width: 0;
+}
+
 .file-list a {
   color: #93c5fd;
   text-decoration: none;
@@ -87,4 +98,13 @@ pre {
 .meta {
   color: #9ca3af;
   font-size: 0.95rem;
+}
+
+.danger-btn {
+  background: #b91c1c;
+  flex-shrink: 0;
+}
+
+.danger-btn:hover {
+  background: #991b1b;
 }

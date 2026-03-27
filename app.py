@@ -73,6 +73,20 @@ def upload_file():
     ), 201
 
 
+@app.route('/api/uploads/<path:filename>', methods=['DELETE'])
+def delete_upload(filename):
+    safe_name = secure_filename(filename)
+    if not safe_name or safe_name != filename:
+        return jsonify(error='Invalid filename'), 400
+
+    path = os.path.join(app.config['UPLOAD_FOLDER'], safe_name)
+    if not os.path.isfile(path):
+        return jsonify(error='File not found'), 404
+
+    os.remove(path)
+    return jsonify(message='File deleted', filename=safe_name)
+
+
 @app.errorhandler(RequestEntityTooLarge)
 def handle_large_file(_error):
     return jsonify(error='File too large. Max size is 16 MB.'), 413
