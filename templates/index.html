@@ -4,20 +4,65 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>m327web</title>
-  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
   <main class="wrap">
     <h1>m327web</h1>
-    <p>Your Python web app is alive.</p>
-    <button id="check">Check API</button>
-    <pre id="out"></pre>
+    <p>Upload images or text files without refreshing the page.</p>
+
+    <section class="card">
+      <form id="upload-form" enctype="multipart/form-data">
+        <label for="file" class="label">Choose a file</label>
+        <input id="file" type="file" name="file" accept=".png,.jpg,.jpeg,.gif,.txt,.md,.json" required>
+        <div class="actions">
+          <button type="submit" id="upload-btn">Upload</button>
+          <button type="button" id="check">Check API</button>
+        </div>
+      </form>
+    </section>
+
+    <pre id="out">Ready.</pre>
   </main>
+
   <script>
+    const out = document.getElementById('out');
+    const uploadForm = document.getElementById('upload-form');
+    const uploadBtn = document.getElementById('upload-btn');
+
     document.getElementById('check').addEventListener('click', async () => {
-      const res = await fetch('/api/health');
-      const data = await res.json();
-      document.getElementById('out').textContent = JSON.stringify(data, null, 2);
+      try {
+        const res = await fetch('/api/health');
+        const data = await res.json();
+        out.textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        out.textContent = `Health check failed: ${err.message}`;
+      }
+    });
+
+    uploadForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      out.textContent = 'Uploading...';
+      uploadBtn.disabled = true;
+
+      try {
+        const formData = new FormData(uploadForm);
+        const res = await fetch('/upload', {
+          method: 'POST',
+          body: formData,
+        });
+
+        const data = await res.json();
+        out.textContent = JSON.stringify(data, null, 2);
+
+        if (res.ok) {
+          uploadForm.reset();
+        }
+      } catch (err) {
+        out.textContent = `Upload failed: ${err.message}`;
+      } finally {
+        uploadBtn.disabled = false;
+      }
     });
   </script>
 </body>
